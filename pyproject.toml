@@ -1,0 +1,18 @@
+[project]
+name = "cavity-surrogate"
+version = "0.1.0"
+description = "20-point cavity geometry surrogate models using GPR and MLP"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy==2.2.6",
+    "scipy==1.15.3",
+    "scikit-learn==1.6.1",
+    "joblib==1.5.1",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.5"]
+
+[tool.uv]
+package = false
