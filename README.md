@@ -4,6 +4,39 @@
 提供 **GPR/Kriging** 与 **小型全连接神经网络 MLP** 两条训练、验证、预测流程。
 每个输出独立选模型；不包含几何生成、遗传算法或仿真求解。
 
+## 项目结构
+
+日常修改代码看 `src/cavity/`，填写数据看 `data/`，训练结果写到 `runs/`。
+
+```text
+cavity/
+├── src/cavity/              # 项目业务代码
+│   ├── cli.py               # 命令行入口：template / train / predict
+│   ├── data.py              # CSV格式、数据校验、模板生成
+│   ├── training.py          # 分组划分、交叉验证、选参、训练和保存
+│   ├── prediction.py        # 模型加载、批量预测、坐标数组接口
+│   ├── metrics.py           # 误差指标和物理顺序检查
+│   ├── models/
+│   │   ├── gpr.py           # GPR核函数和候选参数
+│   │   ├── mlp.py           # MLP网络结构和候选参数
+│   │   └── __init__.py      # 统一模型接口、标准化和单响应拟合
+│   ├── __init__.py          # 模型文件格式版本
+│   └── __main__.py          # python -m cavity 入口
+├── tests/                   # 自动化测试
+├── data/
+│   └── train_template.csv   # 输入数据表头模板
+├── docs/
+│   └── validation.md        # 验证记录
+├── runs/                    # 训练后生成：模型、报告、预测结果，不提交Git
+├── README.md                # 项目说明和使用入口
+├── pyproject.toml           # 项目信息、依赖和命令入口
+└── uv.lock                  # 完整依赖版本锁定
+```
+
+`.venv/` 是 uv 创建的本地运行环境；`.git/` 是 Git 历史记录，均不属于业务源码。
+`.python-version` 指定 Python 版本；`.gitignore` 和 `.gitattributes` 管理 Git 忽略规则及文本换行。
+`runs/` 在训练时自动创建。GPR 与 MLP 分别定义在 `models/` 下，共用训练和预测流程。
+
 ## 安装与运行
 
 使用 uv 管理 Python、项目环境和依赖。支持 Python 3.11–3.13，
@@ -12,7 +45,7 @@
 
 ```bash
 uv sync --locked
-uv run --locked python surrogate.py template --out data/train.csv
+uv run --locked cavity template --out data/train.csv
 ```
 
 uv 会创建项目内的 `.venv`，无需手动激活环境；缺少指定 Python 时会自动下载。
@@ -26,10 +59,12 @@ uv 会创建项目内的 `.venv`，无需手动激活环境；缺少指定 Pytho
 填写真实仿真结果后运行：
 
 ```bash
-uv run --locked python surrogate.py train --data data/train.csv --out runs/first
-uv run --locked python surrogate.py predict --model runs/first/gpr.joblib --data data/new_shapes.csv --out runs/gpr_predictions.csv
-uv run --locked python surrogate.py predict --model runs/first/mlp.joblib --data data/new_shapes.csv --out runs/mlp_predictions.csv
+uv run --locked cavity train --data data/train.csv --out runs/first
+uv run --locked cavity predict --model runs/first/gpr.joblib --data data/new_shapes.csv --out runs/gpr_predictions.csv
+uv run --locked cavity predict --model runs/first/mlp.joblib --data data/new_shapes.csv --out runs/mlp_predictions.csv
 ```
+
+原来的 `python surrogate.py ...` 入口已迁移为 `uv run --locked cavity ...`；也可使用 `uv run --locked python -m cavity ...`。
 
 可只训练一种：`--methods gpr` 或 `--methods mlp`。
 运行目录非空时拒绝覆盖；预测文件已存在时拒绝覆盖。
@@ -37,7 +72,7 @@ uv run --locked python surrogate.py predict --model runs/first/mlp.joblib --data
 也可以直接传入20×2坐标数组，无需生成预测CSV：
 
 ```python
-from surrogate import predict_points
+from cavity.prediction import predict_points
 
 # points是你实际生成并校验后的20×2数组，也支持批量M×20×2。
 records = predict_points("runs/first/gpr.joblib", points)
@@ -126,7 +161,7 @@ uv run --locked python -m pytest -q
 
 测试使用人工数学响应检查数据校验、训练/预测与模型保存链路，不代表真实侵彻预测准确率。
 本项目不提供伪造的物理训练数据；模板只有表头，必须填入真实数据。
-当前测试结果见 `VALIDATION.md`；当前依赖锁定见 `uv.lock`。
+当前测试结果见 [验证记录](docs/validation.md)；当前依赖锁定见 `uv.lock`。
 
 ## 如何决定是否继续增加形状
 
